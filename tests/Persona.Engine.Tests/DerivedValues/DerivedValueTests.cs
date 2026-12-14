@@ -72,6 +72,16 @@ public class DerivedValueTests
         Should.Throw<InvalidOperationException>(() => PersonaDerivations.CheckCaps(state, rules, NoOverrides));
     }
 
+    [Fact]
+    [Trait("TestId", "DV-02")]
+    public void CheckCaps_PerFacetCapWithUnknownVariable_Throws()
+    {
+        var rules = Rules with { PerFacetCap = FormulaAssertions.ParseOrFail("unknown * 2") };
+        var state = Persona().AtLevel(5).Build();
+
+        Should.Throw<InvalidOperationException>(() => PersonaDerivations.CheckCaps(state, rules, NoOverrides));
+    }
+
     // ---- DV-03 -------------------------------------------------------------
 
     [Fact]
@@ -101,6 +111,26 @@ public class DerivedValueTests
         var violations = PersonaDerivations.CheckCaps(state, Rules, NoOverrides);
 
         violations.ShouldBe([new TotalRanksAboveCap(Total: 11, Cap: 10, Level: 5)]);
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-03")]
+    public void CheckCaps_BooleanTotalCapFormula_Throws()
+    {
+        var rules = Rules with { TotalCap = FormulaAssertions.ParseOrFail("level > 1") };
+        var state = Persona().AtLevel(5).Build();
+
+        Should.Throw<InvalidOperationException>(() => PersonaDerivations.CheckCaps(state, rules, NoOverrides));
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-03")]
+    public void CheckCaps_TotalCapWithUnknownVariable_Throws()
+    {
+        var rules = Rules with { TotalCap = FormulaAssertions.ParseOrFail("unknown * 2") };
+        var state = Persona().AtLevel(5).Build();
+
+        Should.Throw<InvalidOperationException>(() => PersonaDerivations.CheckCaps(state, rules, NoOverrides));
     }
 
     // ---- DV-04 -------------------------------------------------------------
@@ -155,6 +185,23 @@ public class DerivedValueTests
         var violation = new FacetRankAboveCap(Facet.Charm, Rank: 6, Cap: 5, Level: 5);
 
         Should.Throw<ArgumentException>(() => new CapOverride(violation, note));
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-04")]
+    public void Constructor_NullViolation_Throws()
+    {
+        Should.Throw<ArgumentNullException>(() => new CapOverride(null!, "Granted for backstory"));
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-04")]
+    public void Create_NullViolation_ReturnsError()
+    {
+        var result = CapOverride.Create(null!, "Granted for backstory");
+
+        result.Override.ShouldBeNull();
+        result.Error.ShouldNotBeNullOrWhiteSpace();
     }
 
     // ---- DV-05 -------------------------------------------------------------
@@ -267,5 +314,92 @@ public class DerivedValueTests
         var feats = PersonaDerivations.BonusFeatsShown(state, TestRuleSets.ExampleFacets, Rules);
 
         feats.ShouldBe(expected, ignoreOrder: true);
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-10")]
+    public void BonusFeatsShown_DefinitionsInReverseOrder_ListedInFacetOrder()
+    {
+        // Enumerates Charm → Heroism, the reverse of the Facet enum.
+        var reversed = new SortedDictionary<Facet, FacetDefinition>(
+            Comparer<Facet>.Create((a, b) => b.CompareTo(a)))
+        {
+            [Facet.Heroism] = new([], ["Heroism Feat"]),
+            [Facet.Genius] = new([], ["Genius Feat"]),
+            [Facet.Charm] = new([], ["Charm Feat"]),
+        };
+        var state = Persona()
+            .WithRank(Facet.Heroism, 5)
+            .WithRank(Facet.Genius, 5)
+            .WithRank(Facet.Charm, 5)
+            .Build();
+
+        var feats = PersonaDerivations.BonusFeatsShown(state, reversed, Rules);
+
+        feats.ShouldBe(["Heroism Feat", "Genius Feat", "Charm Feat"]);
+    }
+
+    // ---- DV-11 -------------------------------------------------------------
+
+    [Fact]
+    [Trait("TestId", "DV-11")]
+    public void StaleOverrides_ViolationStillPresent_ReportsNone()
+    {
+        var state = Persona().AtLevel(5).WithRank(Facet.Charm, 6).Build();
+        var violation = new FacetRankAboveCap(Facet.Charm, Rank: 6, Cap: 5, Level: 5);
+        var approved = CapOverride.Create(violation, "Granted for backstory").Override.ShouldNotBeNull();
+
+        var stale = PersonaDerivations.StaleOverrides(state, Rules, [approved]);
+
+        stale.ShouldBeEmpty();
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-11")]
+    public void StaleOverrides_LevelRaisedAboveRank_ReportsOverride()
+    {
+        // Approved at level 5; level 6 makes rank 6 legal, so the approval no longer applies.
+        var state = Persona().AtLevel(6).WithRank(Facet.Charm, 6).Build();
+        var violation = new FacetRankAboveCap(Facet.Charm, Rank: 6, Cap: 5, Level: 5);
+        var approved = CapOverride.Create(violation, "Granted for backstory").Override.ShouldNotBeNull();
+
+        var stale = PersonaDerivations.StaleOverrides(state, Rules, [approved]);
+
+        stale.ShouldBe([approved]);
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-11")]
+    public void StaleOverrides_ViolationChanged_ReportsOldOverride()
+    {
+        // Approved at rank 6; the Facet is now rank 7. The old approval is stale
+        // (DV-04 already shows the rank 7 violation is reported as uncovered).
+        var state = Persona().AtLevel(5).WithRank(Facet.Charm, 7).Build();
+        var old = new FacetRankAboveCap(Facet.Charm, Rank: 6, Cap: 5, Level: 5);
+        var approved = CapOverride.Create(old, "Granted for backstory").Override.ShouldNotBeNull();
+
+        var stale = PersonaDerivations.StaleOverrides(state, Rules, [approved]);
+
+        stale.ShouldBe([approved]);
+    }
+
+    [Fact]
+    [Trait("TestId", "DV-11")]
+    public void StaleOverrides_OneStaleOneCurrent_ReportsOnlyStale()
+    {
+        // Level 5, Charm 6, total 11. The Charm violation is current;
+        // the total approval was made at total 12 and no longer matches.
+        var state = Persona().AtLevel(5)
+            .WithRank(Facet.Charm, 6)
+            .WithRank(Facet.Heroism, 5)
+            .Build();
+        var current = CapOverride.Create(
+            new FacetRankAboveCap(Facet.Charm, Rank: 6, Cap: 5, Level: 5), "Backstory").Override.ShouldNotBeNull();
+        var stale = CapOverride.Create(
+            new TotalRanksAboveCap(Total: 12, Cap: 10, Level: 5), "Earlier ruling").Override.ShouldNotBeNull();
+
+        var result = PersonaDerivations.StaleOverrides(state, Rules, [current, stale]);
+
+        result.ShouldBe([stale]);
     }
 }

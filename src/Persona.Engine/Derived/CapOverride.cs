@@ -3,6 +3,8 @@
 // A Violation Override
 public sealed record CapOverride(CapViolation Violation, string Note)
 {
+    public CapViolation Violation { get; } = Violation ?? throw new ArgumentNullException(nameof(Violation));
+
     public string Note { get; } = !string.IsNullOrWhiteSpace(Note) ? Note :
         throw new ArgumentException("An override requires a note.", nameof(Note));
 
@@ -11,6 +13,10 @@ public sealed record CapOverride(CapViolation Violation, string Note)
         if (string.IsNullOrWhiteSpace(note))
         {
             return new CapOverrideResult(null, "An override requires a note.");
+        }
+        if (violation is null)
+        {
+            return new CapOverrideResult(null, "An override requires a violation.");
         }
         return new CapOverrideResult(new CapOverride(violation, note), null);
     }

@@ -24,7 +24,8 @@ DV-06,2 Derived values,Engine,Operations per phase,1 normally; 2 when any Facet 
 DV-07,2 Derived values,Engine,Available agents,Maximum - committed - missing,Yes,Yes,
 DV-08,2 Derived values,Engine,Committed agents,"Sum of agents on all active operations, including those resolved this phase",Yes,Yes,
 DV-09,2 Derived values,Engine,Operation with no tier,Treated as Basic (needs rank 2),Yes,Yes,
-DV-10,2 Derived values,Engine,Bonus feats shown,One feat is shown for each Facet at rank 5 or higher,Yes,Yes,
+DV-10,2 Derived values,Engine,Bonus feats shown,One feat is shown for each Facet at rank 5 or higher in Facet order,Yes,Yes,
+DV-11,2 Derived values,Engine,Stale override,"An override whose violation no longer exists is reported as stale, so the Application can clear it",Yes,Yes,Application appends the clear event; see design §9
 ST-01,3 Starting ranks,Engine,Mental Facet rank,"One starting rank goes in Genius, Sagacity, or Charm, matching the highest mental score",No,No,
 ST-02,3 Starting ranks,Engine,Chosen Facet rank,One starting rank goes in a Facet of the player's choice,No,No,
 ST-03,3 Starting ranks,Engine,Starting agents,"A new persona has a maximum of 4 agents, all available",No,No,
