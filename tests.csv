@@ -11,7 +11,7 @@ FE-09,1 Formula evaluator,Engine,Division by zero,Reported as an error; no excep
 FE-10,1 Formula evaluator,Engine,Supported constructs,"Every operator, comparison, and built-in function in the grammar parses successfully",Yes,Yes,"Positive grammar coverage: numbers, unary minus, + - * /, parentheses, > >= < <= == !=, min, max, floor, has, whitespace, nesting"
 FE-11,1 Formula evaluator,Engine,Malformed syntax,"Incomplete or ill-formed formulas are rejected when loaded, with an error and no exception",Yes,Yes,"Covers empty input, dangling operators, unbalanced parentheses, wrong argument counts, has() on a non-variable, and characters or operators outside the grammar (including +x, 1e5, 0x10, .5, 1.9 (decimal literals))"
 FE-12,1 Formula evaluator,Engine,Null variables,Evaluate with a null variables dictionary throws ArgumentNullException,Yes,Yes,"Caller contract, not pack data: a null dictionary is an engine or application bug, so it throws rather than returning an error result"
-FE-13,1 Formula evaluator,Engine,Division rounds down,"Division results are floored: 7 / 2 is 3, 4 / 5 is 0, -7 / 2 is -4",Yes,Yes,"Enforces 'fractions always round down' at the division operator; decimal literals are rejected by the tokenizer."
+FE-13,1 Formula evaluator,Engine,Division rounds down,"Division results are floored: 7 / 2 is 3, 4 / 5 is 0, -7 / 2 is -4",Yes,Yes,Enforces 'fractions always round down' at the division operator; decimal literals are rejected by the tokenizer.
 FE-14,1 Formula evaluator,Engine,Size limits,"Formulas over 2048 characters or 256 tokens are rejected when loaded, with an error and no exception",Yes,Yes,"Limits recursion in Eval: each node uses at least one token, so tree depth is at most the token count. A stack overflow cannot be caught and would end the server process"
 FE-15,1 Formula evaluator,Engine,Type mismatch,Formulas that mix numbers and true/false values are rejected when loaded,Yes,Yes,"Covers arithmetic, min, max, floor and unary minus on true/false values; number vs true/false comparisons; and <, >, <=, >= between true/false values"
 FE-16,1 Formula evaluator,Engine,Result type,A parsed formula reports whether it gives a number or a true/false value,Yes,Yes,"Lets the pack loader reject, for example, a DC formula that gives true/false"
@@ -26,11 +26,12 @@ DV-08,2 Derived values,Engine,Committed agents,"Sum of agents on all active oper
 DV-09,2 Derived values,Engine,Operation with no tier,Treated as Basic (needs rank 2),Yes,Yes,
 DV-10,2 Derived values,Engine,Bonus feats shown,One feat is shown for each Facet at rank 5 or higher in Facet order,Yes,Yes,
 DV-11,2 Derived values,Engine,Stale override,"An override whose violation no longer exists is reported as stale, so the Application can clear it",Yes,Yes,Application appends the clear event; see design §9
-ST-01,3 Starting ranks,Engine,Mental Facet rank,"One starting rank goes in Genius, Sagacity, or Charm, matching the highest mental score",No,No,
-ST-02,3 Starting ranks,Engine,Chosen Facet rank,One starting rank goes in a Facet of the player's choice,No,No,
-ST-03,3 Starting ranks,Engine,Starting agents,"A new persona has a maximum of 4 agents, all available",No,No,
-ST-04,3 Starting ranks,Engine,Justification,Stored as a note and never validated,No,No,
-ST-05,3 Starting ranks,Engine,Tied mental scores,The player chooses between the tied Facets,No,No,Open: tie handling is not stated in the rules as described
+ST-01,3 Starting ranks,Engine,Mental Facet rank,One starting rank goes in a Facet the player labels as mental; the engine doesn't check which,Yes,No,
+ST-02,3 Starting ranks,Engine,Chosen Facet rank,One starting rank goes in a Facet of the player's choice,Yes,No,
+ST-03,3 Starting ranks,Engine,Starting agents,"A new persona has a maximum of 4 agents, all available",Yes,No,
+ST-04,3 Starting ranks,Engine,Justification,Stored as a note and never validated,Yes,No,
+ST-06,3 Starting ranks,Engine,Same Facet twice,"Both starting ranks may go in one Facet, giving rank 2; at level 1 this is reported as a cap violation, not rejected",Yes,No,
+ST-07,3 Starting ranks,Engine,Created any time,A Persona can be created regardless of the table phase,No,No,
 CR-01,4 Check resolver,Engine,Recover Agents values,"DC 10: totals 9, 10, 14, 15, 17, and 25 recover 1, 2, 2, 3, 3, and 5 agents",No,No,
 CR-02,4 Check resolver,Engine,Natural 1,Fails whatever the total (a natural 1 with total 25 recovers 1 agent),No,No,
 CR-03,4 Check resolver,Engine,Natural 20,Succeeds even below the DC (total 25 against DC 35),No,No,

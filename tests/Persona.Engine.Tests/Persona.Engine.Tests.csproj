@@ -27,7 +27,6 @@
     <Folder Include="Invariants\" />
     <Folder Include="TablePhase\" />
     <Folder Include="RankChanges\" />
-    <Folder Include="StartingRanks\" />
     <Folder Include="OperationLaunch\" />
     <Folder Include="PersonaDevelopment\" />
   </ItemGroup>
