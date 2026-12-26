@@ -20,7 +20,6 @@
 
   <ItemGroup>
     <Folder Include="FormulaEvaluator\" />
-    <Folder Include="CheckResolver\" />
     <Folder Include="AgentLifecycle\" />
     <Folder Include="Abilities\" />
     <Folder Include="AgentPool\" />
